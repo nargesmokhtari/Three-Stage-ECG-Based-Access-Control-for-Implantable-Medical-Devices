@@ -1,4 +1,4 @@
-# ECG-Based Access Control for Implantable Medical Devices
+# Access Control for Implantable Medical Devices Using ECG Biometric
 
 A three-stage ECG biometric authentication pipeline for implantable medical devices (IMDs) that defends against **impersonation**, **replay**, and **distance (proximity)** attacks within a single deep-learning cascade.
 
