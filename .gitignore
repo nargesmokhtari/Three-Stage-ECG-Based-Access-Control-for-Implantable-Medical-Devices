@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# Data / outputs (large, regenerate locally)
+data/
+checkpoints/
+results/
+*.pt
+*.pth
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
