@@ -43,17 +43,3 @@ The revised protocol targets 199 usable subjects, with a subject-level split of 
 3. Set a fresh `ECG_OUTPUT_ROOT` for the experiment to avoid mixing outputs with prior runs.
 4. Execute the notebook sequentially. The first code cell installs additional dependencies if necessary.
 5. Keep subject identifiers, raw ECG data, and model checkpoints private unless their release is expressly permitted.
-
-The notebook writes `subject_split.json`, `validation_thresholds.json`, and `test_metrics.json` under the configured output directory's `results/` subdirectory.
-
-## Experimental results
-
-**Revised protocol: pending real-data execution.** No accuracy, AUC, EER, or attack-detection results are claimed for this revision. Manuscript-reported metrics and legacy experiment outputs must be distinguished from newly reproduced results. Add aggregate test metrics here only after completing and documenting the revised experiment.
-
-## Limitations
-
-This is a research simulation. ECG-based proximity verification is evaluated under a modeled inter-lead relationship, not a physical RF distance bound. Clinical deployment, hardware ranging, and real-device security validation have not been established by this notebook. It is not intended for controlling actual medical devices.
-
-## License
-
-See `LICENSE` for the repository's existing license. Access to the ECG dataset is governed separately by its data-use terms.
