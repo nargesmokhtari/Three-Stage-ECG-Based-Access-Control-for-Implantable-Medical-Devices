@@ -131,20 +131,3 @@ The default run also writes `results/paper_metrics.json`:
 - **Operating points:** validation-calibrated FAR targets for all three tasks. Binary scores are converted to acceptance scores; observed test FAR can differ from target FAR. Correlated windows limit statistical confidence.
 
 Plots in `results/figures/` include training curves, held-out ROC curves, test confusion matrices at validation-selected thresholds, validation calibration curves, component counts and measured latency, proximity comparison and robustness (the latter two require extended evaluation). Use `--no-plots` to disable plotting. The `--example-signals` flag opts in to private example ECG waveforms; do not publish them without permission. `--primary-only` skips extended evaluations but retains the manuscript metrics and primary plots. See [the reproduction map](docs/REPRODUCIBILITY.md) for table coverage and differences from the manuscript. Plots are regenerated from measurements, not hard-coded manuscript values.
-
-## Verification
-
-```bash
-python -m compileall -q src script tests
-python -m unittest discover -s tests -v
-```
-
-Nine CPU tests cover the deterministic 139/29/31 split, model and FFT shapes, ROC calculation, FAR calibration (including ties), lag baseline, benchmark counts, extended evaluations, and end-to-end one-epoch synthetic training/calibration/test runs using 12 simulated subject records. The integrated test generates all ten JSON reports and eight figures, with attack sample counts reduced for CI. Synthetic runs bypass Holter IO and the exact-199 cohort constraint. Synthetic scores are not real ECG results and are not reported here. The tested environment used PyTorch 2.10.0+cpu, NumPy 2.3.5, SciPy 1.17.0, and scikit-learn 1.8.0, and Matplotlib 3.10.8. The proposed dependency ranges may require adjustment for a particular GPU environment.
-
-## Results and limitations
-
-Real-data reproduction is pending. The implementation is a research simulation of ECG-based proximity under a modeled inter-lead relationship, not a physical RF distance bound. It has not been validated on implanted devices or for clinical use and must not be used to control actual medical devices. The additional evaluation code is included, but real-data results have not been regenerated.
-
-## License
-
-See `LICENSE`. Confirm the right to publish the code and results with all contributors; dataset access is governed separately.
