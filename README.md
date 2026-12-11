@@ -1,128 +1,59 @@
-[# Access Control for Implantable Medical Devices Using ECG Biometric
+# Three-Stage ECG-Based Access Control for Implantable Medical Devices
 
-A three-stage ECG biometric authentication pipeline for implantable medical devices (IMDs) that defends against **impersonation**, **replay**, and **distance (proximity)** attacks within a single deep-learning cascade.
+A research prototype for ECG-based identity verification, replay detection, and proximity verification in implantable medical device (IMD) access control. The method uses a lightweight depthwise-separable 1D convolutional backbone and task-specific heads with invariance scheduling.
 
-Each stage shares one lightweight depthwise-separable 1D-ResNet backbone. **Invariance scheduling** controls whether Global Average Pooling (GAP) is applied per stage: Stage 1 (impersonation) applies GAP for a translation-invariant identity embedding, while Stages 2 and 3 (replay / distance) omit GAP to preserve the raw inter-lead timing structure that freshness and proximity decisions depend on.
+## Implementation status
 
-Evaluated on 199 subjects from the E-HOL-03-0202-003 Holter database, the learned Stage 3 head detects an amplitude-matched forgery attack (`y = g·x + n`) that defeats a correlation-only proximity check (e.g. ACIMD's Walsh–Hadamard bound) in 100% of trials, while catching the same forgery in ~99.95% of trials — because correlation alone is provably invariant to signal rescaling.
+This branch contains a **revised primary-experiment notebook**. It is a proposed implementation of the subject-disjoint training and evaluation protocol, not the original execution that produced the manuscript results. The revised notebook has not yet been retrained on the real ECG dataset. The existing modular code in `src/` and `script/` is retained as a legacy experimental implementation and is not synchronized with the revised notebook. Use the notebook for the revised protocol; the legacy scripts are not a verified reproduction entry point.
 
-## Pipeline overview
+## Method
 
-```
-ECG acquisition → Pan-Tompkins preprocessing → windowing → raw two-lead (2×W) representation
-        │
-        ▼
-  Stage 1: Impersonation (GAP, triplet loss)  ──fail──▶ deny access
-        │ pass
-        ▼
-  Stage 2: Replay (no GAP, binary head)       ──fail──▶ deny access
-        │ pass
-        ▼
-  Stage 3: Distance bounding (no GAP, binary) ──fail──▶ deny access
-        │ pass
-        ▼
-    grant access
-```
+| Stage | Objective | Representation | Training objective |
+|---|---|---|---|
+| 1 | Identity verification | Global average pooling and a 64-dimensional normalized embedding | Triplet loss |
+| 2 | Replay detection | Temporal feature sequence without global average pooling | Binary cross-entropy |
+| 3 | ECG-based proximity verification | Temporal features and FFT-derived lag/correlation features in the revised notebook | Binary cross-entropy |
 
-A stage is only reached if the preceding stage passes (serial gating).
+The backbone takes a two-lead ECG window of shape `2 × 400` and produces a `256 × 25` temporal feature map. The stages are designed for serial access-control decisions: all three checks must pass. The revised notebook evaluates the primary stage-level tasks; it does not reproduce every cascade, robustness, or baseline experiment in the manuscript.
+
+## Dataset and evaluation protocol
+
+The project uses the E-HOL-03-0202-003 Holter ECG database (THEW/IDEAL), sampled at 200 Hz. Raw recordings are not included. Obtain access to the dataset under its applicable data-use terms.
+
+The revised protocol targets 199 usable subjects, with a subject-level split of 139 training, 29 validation, and 31 test subjects. All windows from a subject remain within the same partition. The validation partition is used for checkpoint selection and threshold calibration; the held-out test partition is used for final evaluation. The notebook verifies the partition sizes and disjointness. Earlier experiments used a two-way 80/20 split.
 
 ## Repository structure
 
-This repository intentionally includes **only the code paths behind results reported in the paper** — exploratory analyses that were run but not published (McNemar significance tests, an equivariance probe, extra AUPR/ablation metrics, and additional Stage-2 baselines) have been removed to keep the codebase aligned with the manuscript.
-
-```
-ecg-imd-auth/
-├── src/
-│   ├── config.py                   # global constants, paths, seeding
-│   ├── preprocessing.py            # zero-phase Butterworth + Pan-Tompkins R-peak detection
-│   ├── attack_simulation.py        # hardware-distortion realism layer (noise/clip/LPF)
-│   ├── models.py                   # shared 1D-ResNet backbone + stage heads
-│   ├── datasets.py                 # in-memory raw-window PyTorch datasets/loaders
-│   ├── stage1_impersonation.py     # Stage 1: triplet-loss identity embedding (batch-hard mining)
-│   ├── stage2_replay.py            # Stage 2: inter-lead delay simulation + lag-threshold baseline
-│   ├── stage3_distance.py          # Stage 3: inter-lead correlation-decay simulation + ACIMD baseline
-│   ├── calibration.py              # principled threshold calibration (BPCER/APCER sweep)
-│   ├── joint_finetune.py           # joint multi-task fine-tuning, balanced loss
-│   ├── cascade.py                  # serial pipeline, cascade operating curve, majority-vote
-│   ├── adaptive_attacks.py         # phase-aware / adaptive attackers for Stage 2 & 3 *
-│   ├── stringent_far.py            # Stage 2/3 robustness at FAR=1%/0.1% *
-│   ├── acimd_fair_comparison.py    # matched-operating-point comparison vs. ACIMD
-│   └── plotting.py                 # training curves, ROC curves, confusion matrices
-├── scripts/
-│   ├── run_self_tests.py           # correctness/wiring smoke tests (not accuracy tests)
-│   ├── train_pipeline.py           # load data → train Stage 1/2/3 → joint fine-tuning
-│   ├── run_cascade.py              # end-to-end cascade operating curve + majority-vote
-│   ├── run_acimd_fair_comparison.py
-│   └── run_stringent_far.py
+```text
+.
+├── README.md
+├── notebooks/
+│   └── ECG_IMD_corrected_primary.ipynb  # revised primary experiment
+├── src/                                # legacy modular implementation
+├── script/                             # legacy experiment entry points
 ├── requirements.txt
 ├── LICENSE
 └── .gitignore
 ```
 
-\* `adaptive_attacks.py` and `stringent_far.py` each contain a few extra
-operating points / attack variants beyond what the paper reports (e.g. an
-additional FAR=1e-4 point, and a few adaptive-attack variants beyond
-*drifting-delay* / *phase-offset*). Only their paper-reported outputs are
-referenced from the scripts above; the extra functions are dead code kept
-for reference and can be deleted if you want a stricter 1:1 match with the
-manuscript.
+## Running the revised notebook
 
-## Dataset
+1. Install the dependencies in `requirements.txt` in a Python environment with Jupyter, or open the notebook in Kaggle with a compatible PyTorch environment. A CUDA GPU is recommended.
+2. Obtain authorized access to the ECG dataset and configure `ECG_DATA_ROOT` to point to the directory containing the `.ecg` recordings. Alternatively, edit `DATASET_ROOTS` in the configuration cell.
+3. Set a fresh `ECG_OUTPUT_ROOT` for the experiment to avoid mixing outputs with prior runs.
+4. Execute the notebook sequentially. The first code cell installs additional dependencies if necessary.
+5. Keep subject identifiers, raw ECG data, and model checkpoints private unless their release is expressly permitted.
 
-This project uses the **E-HOL-03-0202-003** Holter ECG dataset (199 usable subjects, three pseudo-orthogonal leads, 200 Hz, 24-hour recordings), from the [THEW project](http://thew-project.org/database/e-hol-03-0202-003.html). The dataset is not redistributed in this repository — download it separately and point `ECG_DATASET_ROOT` at the local copy (see below).
+The notebook writes `subject_split.json`, `validation_thresholds.json`, and `test_metrics.json` under the configured output directory's `results/` subdirectory.
 
-## Installation
+## Experimental results
 
-```bash
-git clone https://github.com/<your-username>/ecg-imd-auth.git
-cd ecg-imd-auth
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-```
+**Revised protocol: pending real-data execution.** No accuracy, AUC, EER, or attack-detection results are claimed for this revision. Manuscript-reported metrics and legacy experiment outputs must be distinguished from newly reproduced results. Add aggregate test metrics here only after completing and documenting the revised experiment.
 
-A CUDA-capable GPU is recommended for training but not required.
+## Limitations
 
-## Configuration
+This is a research simulation. ECG-based proximity verification is evaluated under a modeled inter-lead relationship, not a physical RF distance bound. Clinical deployment, hardware ranging, and real-device security validation have not been established by this notebook. It is not intended for controlling actual medical devices.
 
-All paths are configurable via environment variables (see `src/config.py` for defaults):
+## License
 
-```bash
-export ECG_DATASET_ROOT=/path/to/E-HOL-03-0202-003   # raw .ecg/.ann files
-export ECG_OUTPUT_ROOT=./data/processed
-export ECG_SAVE_DIR=./checkpoints
-export ECG_RESULTS_DIR=./results
-```
-
-## Usage
-
-Run the smoke tests first to verify the environment and data loading are wired correctly:
-
-```bash
-python -m scripts.run_self_tests
-```
-
-Train the full pipeline (Stage 1 → Stage 2 → Stage 3 → joint fine-tuning):
-
-```bash
-python -m scripts.train_pipeline
-```
-
-Additional analyses (run after training, using the checkpoints produced above):
-
-```bash
-python -m scripts.run_cascade                  # end-to-end cascade + majority-vote tables
-python -m scripts.run_acimd_fair_comparison     # matched-operating-point comparison vs. ACIMD
-python -m scripts.run_stringent_far             # FAR = 1% / 0.1% robustness tables
-```
-
-## Method summary
-
-| Stage | Task | GAP | Loss | Key property preserved |
-|---|---|---|---|---|
-| 1 | Impersonation | Yes | Triplet | Translation invariance (identity survives window phase) |
-| 2 | Replay | No | Binary cross-entropy | Inter-lead timing shift |
-| 3 | Distance bounding | No | Binary cross-entropy | Inter-lead correlation structure |
-
-The shared backbone is a 1D depthwise-separable ResNet (≈180K parameters); each binary head adds ≈118K parameters, for ≈417K unique parameters in total.
-
-](https://github.com/nargesmokhtari/nargesmokhtari.github.io)
+See `LICENSE` for the repository's existing license. Access to the ECG dataset is governed separately by its data-use terms.
