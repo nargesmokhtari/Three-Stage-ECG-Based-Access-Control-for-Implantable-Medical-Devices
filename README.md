@@ -20,15 +20,6 @@ requirements.txt
 
 The recorded experiment uses 199 subjects (139 train, 29 validation, 31 test), 200 Hz ECG, 400-sample windows, and seed 42. GPU determinism was disabled. The notebook and script share the same executable source. Initialization and smoke tests preceding training are retained to preserve the original random-number consumption.
 
-## Experiments
-
-- Independent and joint training of the three authentication stages.
-- Identity verification and identification, replay detection, and proximity verification.
-- Replay lag baseline, ACIMD per-attack comparison, and hybrid proximity decision.
-- Pooled ACIMD versus hybrid-score AUC comparison.
-- Cascade and majority voting, including validation-calibrated conditional estimates.
-- ROC curves, confusion matrices, parameter counts, and GPU latency.
-
 ## Recorded results
 
 These are aggregate results from a single execution of the full experimental workflow, not a new execution of this repository or a claim of exact manuscript reproduction.
