@@ -41,7 +41,3 @@ In the separate experiment with the independent proximity head, the CNN rejected
 ## Data availability
 
 The ECG recordings, participant identifiers, trained checkpoints, and unpublished manuscript are not distributed. Obtain the dataset from the authorized provider and follow its access and use conditions. Included results are aggregate statistics and plots only.
-
-## License
-
-See [LICENSE](LICENSE).
